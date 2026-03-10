@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+dist/
+build/
+
+# Environment files
+.env
+.env.local
+
+# Vector store data
+vectorstore/
+
+# Python
+*.pyc
+__pycache__/
+.venv/
+*.egg-info/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# CMS media uploads (managed at runtime)
+cms/media/

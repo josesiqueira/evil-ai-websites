@@ -1,0 +1,19 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: web
+  namespace: "2017976"
+  labels:
+    app: evil-ai
+    component: web
+spec:
+  host: vanilla-2017976.2.rahtiapp.fi
+  to:
+    kind: Service
+    name: web
+    weight: 100
+  port:
+    targetPort: 3000
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

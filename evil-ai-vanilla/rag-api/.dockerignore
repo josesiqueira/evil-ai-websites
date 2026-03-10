@@ -1,0 +1,14 @@
+__pycache__
+*.pyc
+*.pyo
+.env
+.env.local
+vectorstore/
+.git
+.gitignore
+*.md
+!project_knowledge.md
+.venv
+venv
+.pytest_cache
+.mypy_cache

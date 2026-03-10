@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: "2017976"
+  labels:
+    app: evil-ai
+    component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: evil-ai
+      component: web
+  template:
+    metadata:
+      labels:
+        app: evil-ai
+        component: web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: web
+          image: image-registry.apps.2.rahti.csc.fi/2017976/evil-ai-web:latest
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+          env:
+            - name: RAG_API_URL
+              value: "http://rag-api:8000"
+            - name: CMS_URL
+              value: "http://cms:3001"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10

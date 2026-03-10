@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-api
+  namespace: "2017976"
+  labels:
+    app: evil-ai
+    component: rag-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: evil-ai
+      component: rag-api
+  template:
+    metadata:
+      labels:
+        app: evil-ai
+        component: rag-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: rag-api
+          image: image-registry.apps.2.rahti.csc.fi/2017976/evil-ai-rag:latest
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: evil-ai-secrets
+                  key: OPENAI_API_KEY
+            - name: CHROMA_PERSIST_DIR
+              value: "/app/vectorstore"
+            - name: CHROMA_COLLECTION
+              value: "evil_ai_papers"
+            - name: LLM_PROVIDER
+              value: "openai"
+            - name: LLM_MODEL
+              value: "gpt-5.2-instant"
+            - name: EMBEDDING_PROVIDER
+              value: "openai"
+            - name: EMBEDDING_MODEL
+              value: "text-embedding-3-small"
+            - name: TOP_K
+              value: "3"
+            - name: SIMILARITY_THRESHOLD
+              value: "0.35"
+            - name: USE_HYBRID_SEARCH
+              value: "true"
+            - name: BM25_WEIGHT
+              value: "0.4"
+            - name: USE_RERANKING
+              value: "true"
+            - name: RERANKER_MODEL
+              value: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+            - name: CITATION_VERIFY
+              value: "true"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: RATE_LIMIT_MESSAGES
+              value: "20"
+            - name: RATE_LIMIT_WINDOW_SECONDS
+              value: "600"
+          volumeMounts:
+            - name: vectorstore
+              mountPath: /app/vectorstore
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: vectorstore
+          persistentVolumeClaim:
+            claimName: vectorstore-pvc

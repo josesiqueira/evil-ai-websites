@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  # ── Frontend (Next.js / static site) ──
+  web:
+    build: ./web
+    ports:
+      - "3000:3000"
+    environment:
+      - RAG_API_URL=http://rag-api:8000
+      - CMS_URL=http://cms:3001
+    depends_on:
+      - rag-api
+      - cms
+
+  # ── RAG API (FastAPI / Python) ──
+  rag-api:
+    build: ./rag-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - vectorstore:/app/vectorstore
+    env_file: .env
+    depends_on:
+      - redis
+
+  # ── Payload CMS ──
+  cms:
+    build: ./cms
+    ports:
+      - "3001:3001"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/evil_ai
+      - PAYLOAD_SECRET=dev-secret-change-in-production
+    depends_on:
+      - postgres
+
+  # ── PostgreSQL ──
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=evil_ai
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # ── Redis (rate limiting, caching) ──
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # ── Umami Analytics ──
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    ports:
+      - "3002:3000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/umami
+    depends_on:
+      - postgres
+
+volumes:
+  vectorstore:
+  pgdata:

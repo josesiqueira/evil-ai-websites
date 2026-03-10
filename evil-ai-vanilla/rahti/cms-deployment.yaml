@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cms
+  namespace: "2017976"
+  labels:
+    app: evil-ai
+    component: cms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: evil-ai
+      component: cms
+  template:
+    metadata:
+      labels:
+        app: evil-ai
+        component: cms
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: cms
+          image: image-registry.apps.2.rahti.csc.fi/2017976/evil-ai-cms:latest
+          ports:
+            - containerPort: 3001
+              protocol: TCP
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: evil-ai-secrets
+                  key: DATABASE_URL
+            - name: PAYLOAD_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: evil-ai-secrets
+                  key: PAYLOAD_SECRET
+            - name: FRONTEND_URL
+              value: "https://vanilla-2017976.2.rahtiapp.fi"
+            - name: PORT
+              value: "3001"
+            - name: NODE_ENV
+              value: "production"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /admin
+              port: 3001
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /admin
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 10

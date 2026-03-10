@@ -1,0 +1,19 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: cms
+  namespace: "2017976"
+  labels:
+    app: evil-ai
+    component: cms
+spec:
+  host: cms-2017976.2.rahtiapp.fi
+  to:
+    kind: Service
+    name: cms
+    weight: 100
+  port:
+    targetPort: 3001
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
