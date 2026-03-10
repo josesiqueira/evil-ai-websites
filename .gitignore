@@ -11,3 +11,10 @@ __pycache__/
 *.egg-info/
 .DS_Store
 *.log
+evil-ai-website_skills/
+evil-ai-website_design/
+
+# Secrets (never commit)
+rahti/secrets.yaml
+*.secret
+*.secrets.yaml
