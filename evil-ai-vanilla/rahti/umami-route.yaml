@@ -1,0 +1,17 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: umami
+  labels:
+    app: umami
+spec:
+  host: umami-evil-ai.2.rahtiapp.fi
+  to:
+    kind: Service
+    name: umami
+    weight: 100
+  port:
+    targetPort: 3000
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

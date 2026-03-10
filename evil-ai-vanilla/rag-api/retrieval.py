@@ -404,20 +404,12 @@ def retrieve(
         for cid, score in bm25_results:
             normalised = score / max_bm25
             if cid in candidates:
+                # BM25 confirms a vector-search candidate -- augment its score
                 candidates[cid]["bm25_score"] = normalised
             else:
-                child_data = child_col.get(
-                    ids=[cid], include=["documents", "metadatas"]
-                )
-                if child_data["documents"]:
-                    candidates[cid] = {
-                        "child_id": cid,
-                        "content": child_data["documents"][0],
-                        "metadata": child_data["metadatas"][0],
-                        "vector_score": 0.0,
-                        "bm25_score": normalised,
-                        "distance": 1.0,
-                    }
+                # BM25-only candidate: skip it because we have no vector distance
+                # to verify it meets the similarity threshold (BUG-2 fix).
+                pass
 
     # ----- Score fusion -----
     vector_weight = 1.0 - bm25_weight if use_hybrid else 1.0

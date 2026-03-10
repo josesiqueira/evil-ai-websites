@@ -21,8 +21,8 @@ const config: Config = {
         "evil-amber": "#f59e0b",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "monospace"],
       },
       animation: {
         "fade-in": "fadeIn 0.8s ease-out forwards",

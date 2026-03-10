@@ -63,11 +63,20 @@ export default function MissionSection() {
           <span className="gradient-text">Building responsible safeguards.</span>
         </h2>
 
-        <p className="text-body max-w-3xl mb-12">
+        <p className="text-body max-w-3xl mb-6">
           The EVIL-AI project seeks to pinpoint potential dangers associated with
           AI agents, particularly unethical or harmful behavior. Our goal is to
           explore how AI systems can be responsibly managed to prevent misuse,
           laying the groundwork for stronger safeguards and ethical guidelines.
+        </p>
+
+        <p className="text-body max-w-3xl mb-12">
+          Our research investigates how to develop AI responsibly, examining the
+          ethical, legal, and societal implications of artificial intelligence
+          systems. By studying AI agents, chatbots, service robots, and metaverse
+          avatars, we aim to produce actionable frameworks and tools that help
+          organizations deploy AI in ways that are transparent, fair, and
+          accountable.
         </p>
 
         {/* Focus Areas Grid */}

@@ -22,6 +22,12 @@ spec:
         runAsNonRoot: true
       containers:
         - name: umami
+          # IMPORTANT: Before deploying to Rahti, pull and re-tag this image to the internal registry:
+          #   docker pull ghcr.io/umami-software/umami:postgresql-latest
+          #   docker tag ghcr.io/umami-software/umami:postgresql-latest image-registry.apps.2.rahti.csc.fi/evil-ai/umami:latest
+          #   docker push image-registry.apps.2.rahti.csc.fi/evil-ai/umami:latest
+          # Then update the image reference below to:
+          #   image: image-registry.apps.2.rahti.csc.fi/evil-ai/umami:latest
           image: ghcr.io/umami-software/umami:postgresql-latest
           ports:
             - containerPort: 3000

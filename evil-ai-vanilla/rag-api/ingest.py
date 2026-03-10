@@ -268,7 +268,7 @@ def chunk_elements(
 
     parent_splitter = RecursiveCharacterTextSplitter(
         chunk_size=parent_chunk_size,
-        chunk_overlap=0,
+        chunk_overlap=800,
         separators=["\n\n", "\n", ". ", " ", ""],
     )
     child_splitter = RecursiveCharacterTextSplitter(

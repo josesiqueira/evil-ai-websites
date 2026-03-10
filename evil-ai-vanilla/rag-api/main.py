@@ -12,7 +12,10 @@ import asyncio
 import json
 import logging
 import os
+import sys
 import uuid
+from collections import OrderedDict
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,28 +42,47 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# FastAPI app
+# Session store with bounded size (FIX 5: prevent memory leak)
 # ---------------------------------------------------------------------------
-app = FastAPI(title="EVIL-AI RAG API", version="1.0.0")
-
-# ---------------------------------------------------------------------------
-# CORS
-# ---------------------------------------------------------------------------
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=config.ALLOWED_ORIGINS,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
-    allow_credentials=True,
-)
+_MAX_SESSIONS = 1000
+_sessions: OrderedDict[str, list[dict]] = OrderedDict()
 
 
+def _get_or_create_session(session_id: str) -> list[dict]:
+    """Retrieve a session's history, creating it if needed.
+
+    Enforces the maximum session count by evicting the oldest sessions.
+    """
+    if session_id in _sessions:
+        # Move to end (most recently used)
+        _sessions.move_to_end(session_id)
+        return _sessions[session_id]
+
+    # Evict oldest sessions if at capacity
+    while len(_sessions) >= _MAX_SESSIONS:
+        evicted_id, _ = _sessions.popitem(last=False)
+        logger.debug("Evicted oldest session %s (limit %d)", evicted_id, _MAX_SESSIONS)
+
+    _sessions[session_id] = []
+    return _sessions[session_id]
+
+
 # ---------------------------------------------------------------------------
-# Startup: run ingestion if vectorstore doesn't exist
+# Lifespan context manager (FIX 4: replaces deprecated @app.on_event)
 # ---------------------------------------------------------------------------
-@app.on_event("startup")
-async def startup_event():
-    """Run PDF ingestion on startup if the vectorstore is empty."""
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan: startup and shutdown logic."""
+    # --- Startup ---
+    # Validate OPENAI_API_KEY (FIX 4)
+    if not config.OPENAI_API_KEY or not config.OPENAI_API_KEY.strip():
+        logger.error(
+            "OPENAI_API_KEY is not set or is empty. "
+            "Please set the OPENAI_API_KEY environment variable and restart."
+        )
+        sys.exit(1)
+
+    # Run ingestion if vectorstore is empty
     try:
         client = get_chroma_client()
         child_col = client.get_or_create_collection(
@@ -75,6 +97,28 @@ async def startup_event():
             logger.info("Vectorstore already populated (%d child chunks).", child_col.count())
     except Exception as exc:
         logger.error("Startup ingestion failed: %s", exc)
+
+    yield  # Application runs here
+
+    # --- Shutdown (if any cleanup needed) ---
+    logger.info("Shutting down EVIL-AI RAG API.")
+
+
+# ---------------------------------------------------------------------------
+# FastAPI app
+# ---------------------------------------------------------------------------
+app = FastAPI(title="EVIL-AI RAG API", version="1.0.0", lifespan=lifespan)
+
+# ---------------------------------------------------------------------------
+# CORS
+# ---------------------------------------------------------------------------
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+    allow_credentials=True,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -105,12 +149,6 @@ def _format_history(history: list[dict], max_turns: int = 5) -> str:
         role = "User" if msg.get("role") == "user" else "Assistant"
         lines.append(f"{role}: {msg.get('content', '')}")
     return "\n".join(lines) if lines else "No prior conversation."
-
-
-# ---------------------------------------------------------------------------
-# In-memory session store (simple dict; replace with Redis in production)
-# ---------------------------------------------------------------------------
-_sessions: dict[str, list[dict]] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -181,9 +219,9 @@ async def chat(body: ChatRequest, request: Request):
     if not allowed:
         raise HTTPException(429, "Rate limit exceeded. Please wait before sending more messages.")
 
-    # Session management
+    # Session management (FIX 5: bounded session store)
     session_id = body.session_id or str(uuid.uuid4())
-    history = _sessions.get(session_id, [])
+    history = _get_or_create_session(session_id)
 
     question = body.message.strip()
 
@@ -249,15 +287,14 @@ async def chat(body: ChatRequest, request: Request):
     ]
 
     async def event_stream():
-        full_answer: list[str] = []
+        """FIX 1: Buffer LLM response, verify citations, THEN stream to client."""
         try:
             # Send session_id first
             yield {"data": json.dumps({"type": "session_id", "session_id": session_id})}
 
-            # Stream tokens from LLM (offload blocking generator to thread)
+            # ----- Step 1: Collect full LLM response into a buffer -----
+            full_answer_parts: list[str] = []
             token_gen = _stream_openai_chat(system_prompt, user_message, max_tokens)
-
-            # We need to iterate the sync generator from an async context
             loop = asyncio.get_event_loop()
 
             def _next_token(gen):
@@ -270,12 +307,11 @@ async def chat(body: ChatRequest, request: Request):
                 token = await loop.run_in_executor(None, _next_token, token_gen)
                 if token is None:
                     break
-                full_answer.append(token)
-                yield {"data": json.dumps({"type": "token", "content": token})}
+                full_answer_parts.append(token)
 
-            answer_text = "".join(full_answer)
+            answer_text = "".join(full_answer_parts)
 
-            # Citation verification pass
+            # ----- Step 2: Run citation verification on the buffered text -----
             if config.CITATION_VERIFY and contexts:
                 try:
                     verified = await asyncio.to_thread(
@@ -287,11 +323,23 @@ async def chat(body: ChatRequest, request: Request):
                 except Exception as exc:
                     logger.warning("Citation verification failed: %s", exc)
 
+            # ----- Step 3: Stream the verified response token-by-token -----
+            # Re-tokenize the (possibly modified) answer into small chunks
+            # to preserve the streaming UX for the client.
+            chunk_size = 4  # characters per SSE token event
+            for i in range(0, len(answer_text), chunk_size):
+                yield {
+                    "data": json.dumps({
+                        "type": "token",
+                        "content": answer_text[i : i + chunk_size],
+                    })
+                }
+
             # Send sources
             yield {"data": json.dumps({"type": "sources", "data": source_data})}
             yield {"data": json.dumps({"type": "done"})}
 
-            # Update session history
+            # Update session history (FIX 5: uses bounded OrderedDict)
             history.append({"role": "user", "content": question})
             history.append({"role": "assistant", "content": answer_text})
             _sessions[session_id] = history[-20:]  # Keep last 10 turns

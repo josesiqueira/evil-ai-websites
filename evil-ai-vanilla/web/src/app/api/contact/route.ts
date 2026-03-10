@@ -82,6 +82,13 @@ ${message}
       });
 
       console.log(`Contact form email sent from ${email} (${name})`);
+      return new Response(
+        JSON.stringify({ success: true, message: "Message sent successfully." }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     } else {
       // Fallback: log to console when SMTP is not configured
       console.log("=== EVIL-AI Contact Form Submission ===");
@@ -92,15 +99,19 @@ ${message}
       console.log(
         "Note: SMTP not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS environment variables to enable email delivery."
       );
-    }
 
-    return new Response(
-      JSON.stringify({ success: true, message: "Message sent successfully." }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message:
+            "Message received. Note: Email delivery is not currently configured. Please contact us directly via the email addresses listed on the contact page.",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
   } catch (error) {
     console.error("Contact form error:", error);
     return new Response(

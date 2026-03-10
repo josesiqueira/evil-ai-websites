@@ -29,7 +29,7 @@ EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 # ChromaDB
 # ---------------------------------------------------------------------------
 CHROMA_PERSIST_DIR: str = os.getenv("CHROMA_PERSIST_DIR", str(_project_root / "vectorstore"))
-CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "research_papers")
+CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "evil_ai_papers")
 
 # Derived collection names for parent-child pattern
 CHROMA_CHILD_COLLECTION: str = f"{CHROMA_COLLECTION}_children"
@@ -39,9 +39,9 @@ CHROMA_PARENT_COLLECTION: str = f"{CHROMA_COLLECTION}_parents"
 # Parent-Child Chunking
 # ---------------------------------------------------------------------------
 USE_PARENT_CHILD_CHUNKING: bool = os.getenv("USE_PARENT_CHILD_CHUNKING", "true").lower() == "true"
-PARENT_CHUNK_SIZE: int = int(os.getenv("PARENT_CHUNK_SIZE", "4000"))
-CHILD_CHUNK_SIZE: int = int(os.getenv("CHILD_CHUNK_SIZE", "1000"))
-CHILD_CHUNK_OVERLAP: int = int(os.getenv("CHILD_CHUNK_OVERLAP", "200"))
+PARENT_CHUNK_SIZE: int = int(os.getenv("PARENT_CHUNK_SIZE", "16000"))
+CHILD_CHUNK_SIZE: int = int(os.getenv("CHILD_CHUNK_SIZE", "4000"))
+CHILD_CHUNK_OVERLAP: int = int(os.getenv("CHILD_CHUNK_OVERLAP", "400"))
 
 # Images / OCR (disabled for speed in production)
 EXTRACT_IMAGES: bool = os.getenv("EXTRACT_IMAGES", "false").lower() == "true"

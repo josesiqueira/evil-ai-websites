@@ -27,3 +27,8 @@ __pycache__/
 
 # CMS media uploads (managed at runtime)
 cms/media/
+
+# Secrets (never commit)
+rahti/secrets.yaml
+*.secret
+*.secrets.yaml

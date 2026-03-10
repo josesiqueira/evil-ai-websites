@@ -20,8 +20,15 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        runAsUser: 999
       containers:
         - name: redis
+          # IMPORTANT: Before deploying to Rahti, pull and re-tag this image to the internal registry:
+          #   docker pull redis:7-alpine
+          #   docker tag redis:7-alpine image-registry.apps.2.rahti.csc.fi/evil-ai/redis:7-alpine
+          #   docker push image-registry.apps.2.rahti.csc.fi/evil-ai/redis:7-alpine
+          # Then update the image reference below to:
+          #   image: image-registry.apps.2.rahti.csc.fi/evil-ai/redis:7-alpine
           image: redis:7-alpine
           ports:
             - containerPort: 6379

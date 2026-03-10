@@ -13,11 +13,13 @@ export default function ContactPage() {
     "idle" | "sending" | "success" | "error"
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("sending");
     setErrorMessage("");
+    setSuccessMessage("");
 
     try {
       const response = await fetch("/api/contact", {
@@ -26,12 +28,16 @@ export default function ContactPage() {
         body: JSON.stringify(formData),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const data = await response.json();
         throw new Error(data.error || "Failed to send message");
       }
 
       setStatus("success");
+      setSuccessMessage(
+        data.message || "Your message has been sent successfully. We will get back to you soon."
+      );
       setFormData({ name: "", email: "", message: "" });
     } catch (error) {
       setStatus("error");
@@ -224,8 +230,7 @@ export default function ContactPage() {
                 {status === "success" && (
                   <div className="p-4 bg-green-900/20 border border-green-500/30 rounded-lg">
                     <p className="text-sm text-green-400">
-                      Your message has been sent successfully. We will get back
-                      to you soon.
+                      {successMessage}
                     </p>
                   </div>
                 )}
